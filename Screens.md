@@ -234,3 +234,149 @@ The Login Screen’s operations are divided into three key stages: **pre-authent
          if (!isEmpty(profile)) {
              await storageService.set(StoredKey
 
+# Menu Screen Documentation
+
+## Code Analysis
+
+The **Menu Screen** allows the user (likely a company or driver) to manage their menu items. This screen provides functionality for adding, editing, removing, and displaying menu items while integrating with the Nostr protocol for decentralized data management.
+
+### Key Features
+
+1. **Menu Management**:
+   - Users can:
+     - View their menu items grouped by categories.
+     - Add new menu items.
+     - Edit existing menu items.
+     - Remove menu items.
+
+2. **Data Persistence**:
+   - The menu data is fetched from the backend using the `NodeService` and stored locally in `StorageService` under the `StoredKey.MENU` key.
+   - Updates to the menu are synced with the backend using signed events via the `NostrService`.
+
+3. **Grouped Menu Display**:
+   - The `menu` items are grouped by their categories using the `groupBy` utility function and displayed in sections with subheaders.
+
+4. **Integration with Nostr Protocol**:
+   - Menu updates and events are signed using `NostrService.signNostrEvent` and `NostrService.signNostrliveryEvent` before being sent to the backend with `NodeService.postEvent`.
+
+5. **UI Elements**:
+   - **Menu List**: Items are displayed with a title, description, price, and image.
+   - **Action Buttons**:
+     - **Add Item**: Navigates to the "Menu Item" screen for adding new items.
+     - **Edit**: Navigates to the "Menu Item" screen with the selected item's data.
+     - **Delete**: Removes the selected item with a confirmation alert.
+
+6. **Dynamic Updates**:
+   - The menu list updates dynamically when the user navigates back to the screen or performs any action (e.g., adding, editing, or deleting items).
+
+---
+
+## Flow of Operations
+
+The Menu Screen’s operations can be divided into **initial setup**, **data fetching and synchronization**, and **user interactions**. Below is a detailed breakdown:
+
+### 1. Initial Setup
+
+- **State Management**:
+  - `menu`: Stores the list of menu items (initially an empty array).
+  - `forceUpdate`: A reducer function to trigger UI updates after state changes.
+
+- **Service Initialization**:
+  - Instances of `StorageService`, `NostrService`, and `NodeService` are created to handle data storage, event signing, and backend communication, respectively.
+
+---
+
+### 2. Data Fetching and Synchronization
+
+- **Menu Fetching from Backend**:
+  - The `useEffect` hook is used to fetch the menu data from the backend when the screen mounts.
+  - **Workflow**:
+    1. Retrieve the private key (`nsec`) from `StorageService`.
+    2. Decode the private key to fetch the public key (`getPublicKey`).
+    3. Use `NodeService.queryEvent` to query menu events from the backend.
+    4. Assign an `index` to each menu item (TODO: Improve this logic).
+    5. Update the `menu` state and store the menu in `StorageService`.
+
+- **Navigation-Based Synchronization**:
+  - When the user navigates back to the Menu Screen (`isNavigation` is true), the menu is reloaded from local storage (`StoredKey.MENU`).
+
+---
+
+### 3. User Interactions
+
+- **Add Menu Item**:
+  - Clicking the "Add Item" button navigates to the **Menu Item Screen** for adding a new item:
+    ```javascript
+    <ActionButton title={"Add Item"} color={"purple"} onPress={() => navigation.navigate("Menu Item")} />
+    ```
+
+- **Edit Menu Item**:
+  - Clicking the pencil icon for a menu item navigates to the **Menu Item Screen** with the selected item's data:
+    ```javascript
+    const edit = async (index: number) => {
+        navigation.navigate("Menu Item", { index });
+    };
+    ```
+
+- **Remove Menu Item**:
+  - Clicking the delete icon for a menu item triggers a confirmation alert. If confirmed:
+    1. The item is removed from the `menu` array.
+    2. The updated menu is signed and sent to the backend using `NostrService` and `NodeService`.
+    3. The updated menu is stored locally, and the UI is refreshed:
+    ```javascript
+    const remove = async (index: number) => {
+        if (index > -1) {
+            menu.splice(index, 1);
+        }
+        const nsec = await storageService.get(StoredKey.NSEC);
+        const menuUpdateEvent = nostrService.signNostrEvent(nsec, 30000, [["n", "menu"]], menu);
+        const event = nostrService.signNostrliveryEvent(nsec, "PUBLISH_EVENT", { event: menuUpdateEvent });
+        await nodeService.postEvent(event);
+        await storageService.set(StoredKey.MENU, menu);
+        setMenu(menu);
+        forceUpdate();
+    };
+    ```
+
+---
+
+### 4. Menu Rendering
+
+- **Grouped Display**:
+  - Menu items are grouped by category using the `groupBy` utility function:
+    ```javascript
+    const categories = groupBy(menu, "Categories");
+    ```
+  - Each category is rendered as a section with subheaders and a list of items.
+
+- **Menu Item Display**:
+  - Each menu item includes:
+    - An image (`Image`).
+    - Title, price, and description (`List.Item`).
+    - Action buttons for editing and deleting.
+
+- **Example Rendering**:
+  ```javascript
+  {Object.keys(categories).map((category: string) =>
+      <>
+          <List.Subheader>{category}</List.Subheader>
+          {categories[category].map((i: any) =>
+              <List.Item
+                  key={i.index}
+                  title={i["Name"] + " - " + i["Price"]}
+                  description={i["Description"]}
+                  left={() => <Image style={{ width: 60, height: 60 }} source={{ uri: i["Image URL"] }} />}
+                  right={() =>
+                      <>
+                          <TouchableOpacity style={{ marginRight: '2%' }} onPress={() => edit(i.index)}>
+                              <List.Icon icon="pencil" />
+                          </TouchableOpacity>
+                          <TouchableOpacity onPress={() => removeAlert(i["Name"], i.index)}>
+                              <List.Icon icon="delete" />
+                          </TouchableOpacity>
+                      </>
+                  }
+              />
+          )}
+      </>
+  )}
