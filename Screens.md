@@ -130,4 +130,107 @@ The Home Screen’s operations are divided into three main stages: **initial sta
 
 ---
 
-### Let me know if additional details are required or if further documentation is needed for other components!
+# Login Screen Documentation
+
+## Code Analysis
+
+The **Login Screen** serves as the entry point for users to authenticate into the app using their private key (`nsecInput`). It leverages the Nostr protocol for authentication and interacts with local storage and backend services.
+
+### Key Features
+
+1. **Authentication Workflow**:
+   - The user enters their private key (`nsecInput`).
+   - The app decodes the private key and derives the public key using `nip19.decode` and `getPublicKey`.
+   - The public key is used to query the backend for the user’s profile using `NodeService.queryEvent`.
+   - On successful authentication:
+     - Saves the `nsec` and the user profile in local storage.
+     - Redirects the user to the `Nostrlivery` screen.
+   - On failure:
+     - Removes the stored `nsec`.
+     - Displays a toast message to indicate login failure.
+
+2. **Pre-authentication Checks**:
+   - Verifies the presence of the `NODE_NPUB` (node's public key) in storage. If missing, navigates to the `NodeSelectionScreen`.
+   - Checks if the `PROFILE` is already present in storage. If so, skips the login process and navigates directly to the `Nostrlivery` screen.
+
+3. **UI Elements**:
+   - **TextInput**: For the private key (`nsecInput`), with secure entry enabled.
+   - **ActionButton**: A custom button to trigger the authentication process.
+
+4. **Error Handling**:
+   - Displays an error toast if authentication fails or the profile is not found.
+
+---
+
+## Flow of Operations
+
+The Login Screen’s operations are divided into three key stages: **pre-authentication checks**, **authentication process**, and **UI rendering**. Below is a detailed breakdown:
+
+### 1. Pre-authentication Checks
+
+- **Node Public Key Validation**:
+  - Uses `StorageService.areValuesPresent(StoredKey.NODE_NPUB)` to check if the `NODE_NPUB` exists in local storage.
+  - **Outcome**:
+    - If the key is missing, the user is redirected to the **Node Selection Screen**.
+
+- **Profile Validation**:
+  - Uses `StorageService.areValuesPresent(StoredKey.PROFILE)` to check if the user is already logged in.
+  - **Outcome**:
+    - If the profile exists, the user is redirected directly to the `Nostrlivery` screen.
+
+---
+
+### 2. Authentication Process
+
+- **User Input**:
+  - The user enters their private key (`nsecInput`) into a secure text input field.
+
+- **Decode Private Key**:
+  - Decodes the `nsecInput` to retrieve the public key using `nip19.decode` and `getPublicKey`.
+
+- **Query for Profile**:
+  - Uses the `NodeService.queryEvent` method to query the backend for the user’s profile based on the derived public key.
+
+- **Profile Found**:
+  - **Actions**:
+    - Stores the `nsec` in local storage: `StorageService.set(StoredKey.NSEC, nsecInput)`.
+    - Stores the user profile in local storage: `StorageService.set(StoredKey.PROFILE, profile)`.
+    - Redirects the user to the `Nostrlivery` screen using `navigation.navigate("Nostrlivery")`.
+
+- **Profile Not Found**:
+  - **Actions**:
+    - Removes the stored `nsec`: `StorageService.remove(StoredKey.NSEC)`.
+    - Displays a toast notification to indicate login failure.
+
+---
+
+### 3. UI Rendering
+
+- **Header**:
+  - Displays the text "Login" at the top of the screen with a bold font style.
+
+- **Form**:
+  - A text label prompting the user to "Enter your nsec."
+  - A secure `TextInput` field for the private key.
+  - An `ActionButton` labeled "Enter" with a purple background, triggering the authentication process when pressed.
+
+---
+
+## Code Walkthrough
+
+### Key Functions
+
+1. **authenticate**:
+   - Handles the main authentication workflow:
+     ```typescript
+     const authenticate = async () => {
+         await storageService.set(StoredKey.NSEC, nsecInput);
+
+         const profile = await nodeService.queryEvent({
+             kinds: [0],
+             authors: [getPublicKey(nip19.decode(nsecInput).data as Uint8Array)],
+         });
+
+         if (!isEmpty(profile)) {
+             await storageService.set(StoredKey
+
