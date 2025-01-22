@@ -555,4 +555,63 @@ The `NodeSelectionScreen` component's workflow can be broken down into **initial
       })
       .catch((e) => e);
 
+### 2. Node Selection and Validation
+
+- **User Action**:
+  - The user selects a node URL from the dropdown (`SelectInput`) and clicks the "Enter" button.
+
+- **Validation Process**:
+  - The selected node URL is validated by the `NodeService.getNodeIdentity` method to ensure the node is operational.
+  - The process includes:
+    1. Sending a request to the node to retrieve its identity.
+    2. Handling success or failure based on the node's response.
+
+- **Outcomes**:
+  - **Success**:
+    - If the node is valid, the user is navigated to the **Login Screen**.
+  - **Failure**:
+    - If the node validation fails, an error message is displayed using `react-native-toast-message`.
+
+- **Code**:
+  ```typescript
+  const selectNode = () => {
+      nodeService
+          .getNodeIdentity(nodeUrl)
+          .then(() => navigation.navigate("Login")) // Navigate on success
+          .catch((e) => {
+              Toast.show({
+                  type: "error", // Show error toast on failure
+                  text1: e,      // Display error message
+              });
+          });
+  };
+
+### 3. UI Rendering
+
+The **NodeSelectionScreen** uses a straightforward layout with a dropdown for node selection and a button for confirming the selection.
+
+```typescript
+return (
+    <View style={styles.container}>
+        {/* Header */}
+        <Text style={{ fontWeight: "bold", fontSize: 20, marginBottom: "2%" }}>
+            Node Selection
+        </Text>
+        
+        {/* Dropdown for Node Selection */}
+        <SelectInput
+            data={[{ label: 'Localhost', value: 'http://localhost:3000' }]} // Node options
+            emptyMessage={"Select your node"}                              // Empty message for dropdown
+            callback={onChangeNodeUrl}                                     // Updates nodeUrl state
+        />
+
+        {/* Confirmation Button */}
+        <ActionButton
+            title={"Enter"}                    // Label for the button
+            color={"purple"}                   // Button color
+            onPress={selectNode}               // Trigger node validation and navigation
+            customStyle={{ marginTop: '5%' }}  // Additional styling for spacing
+        />
+    </View>
+);
 
