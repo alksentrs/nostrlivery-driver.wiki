@@ -590,8 +590,8 @@ The `NodeSelectionScreen` component's workflow can be broken down into **initial
 
 The **NodeSelectionScreen** uses a straightforward layout with a dropdown for node selection and a button for confirming the selection.
 
-```typescript
-return (
+  ```typescript
+  return (
     <View style={styles.container}>
         {/* Header */}
         <Text style={{ fontWeight: "bold", fontSize: 20, marginBottom: "2%" }}>
@@ -613,7 +613,7 @@ return (
             customStyle={{ marginTop: '5%' }}  // Additional styling for spacing
         />
     </View>
-);
+  );
 
 # ProfileScreen Component Documentation
 
