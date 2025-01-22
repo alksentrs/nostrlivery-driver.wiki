@@ -380,3 +380,179 @@ The Menu Screen’s operations can be divided into **initial setup**, **data fet
           )}
       </>
   )}
+
+# MenuItem Component Documentation
+
+## Code Analysis
+
+The **MenuItem** component is responsible for adding or updating menu items in the application. It integrates with the backend for fetching and saving menu data while providing a user-friendly form interface for input.
+
+### Key Features
+
+1. **Dynamic Add or Update Behavior**:
+   - Determines if the component is being used to add a new item or update an existing one based on `route.params.index`.
+
+2. **Form Management**:
+   - Uses `react-hook-form` to manage form inputs and validations.
+   - Supports fields for `Name`, `Description`, `Price`, `Image URL`, and `Categories`.
+
+3. **Backend Integration**:
+   - Retrieves menu data from the backend using `NodeService.queryEvent`.
+   - Updates or adds new menu items by signing and posting events via `NostrService` and `NodeService`.
+
+4. **Local Storage**:
+   - Saves menu updates locally in `StorageService` for persistent state management.
+
+5. **Notifications**:
+   - Uses `react-native-toast-message` to display success or error messages.
+
+6. **Navigation**:
+   - Redirects users back to the `Menu` screen after successful operations or cancellation.
+
+---
+
+## Flow of Operations
+
+The `MenuItem` component's operations can be divided into **initialization**, **data fetching and pre-filling**, **add or update operations**, and **form rendering**.
+
+---
+
+### 1. Initialization
+
+- **Service Initialization**:
+  - Instances of `StorageService`, `NostrService`, and `NodeService` are created for storage, event signing, and backend communication.
+  
+- **Determine Mode**:
+  - The component uses `route.params.index` to determine if it is in **add mode** or **update mode**:
+    ```typescript
+    function isUpdate() {
+        return route?.params?.index !== undefined;
+    }
+    ```
+
+---
+
+### 2. Data Fetching and Pre-filling (Update Mode)
+
+- **Scenario**: If the component is in **update mode**, it fetches the existing menu item data to pre-fill the form fields.
+
+- **Workflow**:
+  1. Fetches the private key (`nsec`) from `StorageService`.
+  2. Retrieves the menu data from the backend using `NodeService.queryEvent`.
+  3. Finds the specific menu item using `route.params.index`.
+  4. Pre-fills the form fields with the item's data:
+     ```typescript
+     useEffect(() => {
+         if (isNavigation && isUpdate()) {
+             storageService.get(StoredKey.NSEC).then(nsec => {
+                 nodeService.queryEvent({
+                     kinds: [30000],
+                     authors: [getPublicKey(nip19.decode(nsec).data as Uint8Array)]
+                 }).then(menu => {
+                     const menuItem = menu[route.params.index];
+                     form.setValue("Name", menuItem["Name"]);
+                     form.setValue("Description", menuItem["Description"]);
+                     form.setValue("Price", menuItem["Price"]);
+                     form.setValue("Image URL", menuItem["Image URL"]);
+                     form.setValue("Categories", menuItem["Categories"]);
+                     storageService.set(StoredKey.MENU, menu);
+                 });
+             });
+         }
+     });
+     ```
+
+---
+
+### 3. Add or Update Menu Item
+
+#### **Add Item**
+
+- **Workflow**:
+  1. Fetches the current menu from the backend.
+  2. Appends the new menu item to the menu array.
+  3. Signs the updated menu and posts it to the backend.
+  4. Saves the updated menu locally and resets the form.
+  5. Navigates back to the `Menu` screen and displays a success toast.
+
+- **Code**:
+  ```typescript
+  const addItem = async (menuItem: any) => {
+      const nsec = await storageService.get(StoredKey.NSEC);
+      let menu = await nodeService.queryEvent({
+          kinds: [30000],
+          authors: [getPublicKey(nip19.decode(nsec).data as Uint8Array)]
+      });
+
+      if (isEmpty(menu)) {
+          menu = [menuItem];
+      } else {
+          menu = menu.concat(menuItem);
+      }
+
+      const menuUpdateEvent = nostrService.signNostrEvent(nsec, 30000, [["n", "menu"]], menu);
+      const event = nostrService.signNostrliveryEvent(nsec, "PUBLISH_EVENT", { event: menuUpdateEvent });
+      await nodeService.postEvent(event);
+      await storageService.set(StoredKey.MENU, menu);
+      form.reset();
+      Toast.show({
+          type: "success",
+          text1: "Item added",
+      });
+      navigation.navigate("Menu");
+  };
+
+# NodeSelectionScreen Component Documentation
+
+## Code Analysis
+
+The **NodeSelectionScreen** component allows the user to select a Nostr relay node by providing its URL. This screen ensures that the node is valid and saves the selected node information for future use.
+
+### Key Features
+
+1. **Node Selection**:
+   - The user selects a node URL from a dropdown (`SelectInput`).
+   - Validates the node by retrieving its identity using `NodeService.getNodeIdentity`.
+
+2. **Data Persistence**:
+   - Checks for existing stored values for `NODE_NPUB` and `NODE_URL` in `StorageService`.
+   - If these values are already present, it bypasses the node selection and navigates directly to the `Login` screen.
+
+3. **User Feedback**:
+   - Displays error messages using `react-native-toast-message` if the node validation fails.
+
+4. **Navigation**:
+   - On successful node validation, navigates to the `Login` screen.
+
+5. **UI Elements**:
+   - **SelectInput**: Dropdown for selecting the node.
+   - **ActionButton**: Button to confirm the node selection and proceed.
+
+---
+
+## Flow of Operations
+
+The `NodeSelectionScreen` component's workflow can be broken down into **initial checks**, **node selection**, and **UI rendering**.
+
+---
+
+### 1. Initial Checks
+
+- **Existing Node Information**:
+  - The component checks if `NODE_NPUB` and `NODE_URL` are already present in local storage using `StorageService.areValuesPresent`.
+  - **Outcome**:
+    - If the values are found, it navigates directly to the `Login` screen.
+    - If not, the user remains on the `NodeSelectionScreen` to select a node.
+
+- **Code**:
+  ```typescript
+  storageService
+      .areValuesPresent(StoredKey.NODE_NPUB, StoredKey.NODE_URL)
+      .then((result) => {
+          if (result) {
+              navigation.navigate("Login");
+          }
+      })
+      .catch((e) => e);
+
+
