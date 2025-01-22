@@ -615,3 +615,69 @@ return (
     </View>
 );
 
+# ProfileScreen Component Documentation
+
+## Code Analysis
+
+The **ProfileScreen** component provides a user interface for managing the user's profile settings. This includes updating the Nostr node URL, currency preferences, and payment rates, as well as displaying basic profile information and logging out.
+
+### Key Features
+
+1. **Profile Management**:
+   - Displays the user's basic profile details, such as name, username, and profile picture.
+   - Allows users to update their node URL, preferred currency, and payment rate per kilometer.
+
+2. **Session Management**:
+   - Includes a logout option that clears stored profile data and navigates the user to the **Login Screen**.
+
+3. **Data Integration**:
+   - Retrieves and stores profile information in `StorageService`.
+   - Updates user data on the backend using signed events via `NostrService` and `NodeService`.
+
+4. **User Feedback**:
+   - Uses `react-native-toast-message` to display success and error notifications for user actions.
+
+5. **UI Components**:
+   - **TextInput**: For updating the node URL and payment rate.
+   - **SelectInput**: For selecting the preferred currency.
+   - **ActionButton**: For submitting updates and logging out.
+
+---
+
+## Flow of Operations
+
+The `ProfileScreen` component’s workflow can be divided into **initial setup**, **data updates**, and **UI rendering**.
+
+---
+
+### 1. Initial Setup
+
+- **Data Retrieval**:
+  - On component mount, retrieves the following from `StorageService`:
+    1. `NODE_URL`: If missing, navigates to the **NodeSelectionScreen**.
+    2. `PROFILE`: If missing, navigates to the **Login Screen**.
+
+- **Profile Data Handling**:
+  - Loads the user's profile and payment rate into state variables.
+
+- **Node URL State**:
+  - Tracks changes to the `nodeUrl` state and enables or disables the "Save" button based on changes.
+
+- **Code**:
+  ```typescript
+  useEffect(() => {
+      storageService.get(StoredKey.NODE_URL).then((data) => {
+          if (!data) {
+              navigation.navigate("NodeSelectionScreen");
+          }
+          setNodeUrl(data);
+      });
+
+      storageService.get(StoredKey.PROFILE).then((data) => {
+          if (!data) {
+              navigation.navigate("Login");
+          }
+          setProfile(data);
+          setPaymentRate(data.paymentRate);
+      });
+  }, []);
