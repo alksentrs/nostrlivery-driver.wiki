@@ -626,7 +626,29 @@ The **ProfileScreen** component provides a user interface for managing the user'
 
 The `ProfileScreen` component’s workflow can be divided into **initial setup**, **data updates**, and **UI rendering**.
 
----
+  ```typescript
+   return (
+    <View style={styles.container}>
+        {/* Header */}
+        <Text style={{ fontWeight: "bold", fontSize: 20, marginBottom: "2%" }}>
+            Node Selection
+        </Text>
+        {/* Dropdown for Node Selection */}
+        <SelectInput
+            data={[{ label: 'Localhost', value: 'http://localhost:3000' }]} // Node options
+            emptyMessage={"Select your node"}                              // Empty message for dropdown
+            callback={onChangeNodeUrl}                                     // Updates nodeUrl state
+        />
+        {/* Confirmation Button */}
+        <ActionButton
+            title={"Enter"}                    // Label for the button
+            color={"purple"}                   // Button color
+            onPress={selectNode}               // Trigger node validation and navigation
+            customStyle={{ marginTop: '5%' }}  // Additional styling for spacing
+        />
+    </View>
+   );
+
 
 ### 1. Initial Setup
 
