@@ -592,6 +592,25 @@ The **NodeSelectionScreen** uses a straightforward layout with a dropdown for no
 
 ```typescript
    return(
+    <View style={styles.container}>
+        {/* Header */}
+        <Text style={{ fontWeight: "bold", fontSize: 20, marginBottom: "2%" }}>
+            Node Selection
+        </Text>
+        {/* Dropdown for Node Selection */}
+        <SelectInput
+            data={[{ label: 'Localhost', value: 'http://localhost:3000' }]} // Node options
+            emptyMessage={"Select your node"}                              // Empty message for dropdown
+            callback={onChangeNodeUrl}                                     // Updates nodeUrl state
+        />
+        {/* Confirmation Button */}
+        <ActionButton
+            title={"Enter"}                    // Label for the button
+            color={"purple"}                   // Button color
+            onPress={selectNode}               // Trigger node validation and navigation
+            customStyle={{ marginTop: '5%' }}  // Additional styling for spacing
+        />
+    </View>
    );
 ```
 
